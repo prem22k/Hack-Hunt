@@ -44,7 +44,17 @@ const saveToFirestore = async (hackathons: NormalizedHackathon[], source: string
   }
 };
 
+const MIN_GAP_MS = 60 * 60 * 1000;
+let lastRun = 0;
+
 export const runAllScrapers = async () => {
+    // /api/hackathons/scrape is public, so repeated calls must not start repeated scrapes
+    if (Date.now() - lastRun < MIN_GAP_MS) {
+      console.log('Skipping scrape: the last one started less than an hour ago.');
+      return;
+    }
+    lastRun = Date.now();
+
     console.log('Running hackathon fetch job...');
     
     try {

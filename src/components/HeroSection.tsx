@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Rocket, Bell, Sparkles, Code, Trophy, Users } from "lucide-react";
+import { Rocket, Sparkles, Code, Trophy, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const HeroSection = () => {
@@ -33,8 +33,8 @@ const HeroSection = () => {
 
             <p className="text-lg text-muted-foreground mb-8 max-w-lg mx-auto md:mx-0">
               A student-focused platform to discover hackathons worldwide.
-              Get email alerts, filter by skills, and never miss an opportunity
-              to build and innovate.
+              Filter by skills, mode and cost across MLH, Devpost, Kaggle and
+              Devfolio.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
@@ -44,28 +44,6 @@ const HeroSection = () => {
                   Browse Hackathons
                 </Button>
               </Link>
-              <Link to="/alerts">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  <Bell className="w-5 h-5" />
-                  Get Email Alerts
-                </Button>
-              </Link>
-            </div>
-
-            {/* Stats */}
-            <div className="flex flex-wrap gap-8 mt-10 justify-center md:justify-start">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">100+</div>
-                <div className="text-sm text-muted-foreground">Hackathons</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">50K+</div>
-                <div className="text-sm text-muted-foreground">Participants</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-foreground">$2M+</div>
-                <div className="text-sm text-muted-foreground">In Prizes</div>
-              </div>
             </div>
           </div>
 

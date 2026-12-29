@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Search, Bell, Rocket, LogOut, User as UserIcon } from "lucide-react";
+import { Home, Search, Rocket, LogOut, User as UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "../context/AuthContext";
 
@@ -10,7 +10,6 @@ const Navbar = () => {
   const navItems = [
     { icon: Home, label: "Home", path: "/" },
     { icon: Search, label: "Browse", path: "/hackathons" },
-    { icon: Bell, label: "Alerts", path: "/alerts" },
   ];
 
   return (

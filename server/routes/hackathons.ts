@@ -3,6 +3,7 @@ import { db } from '../firebaseAdmin';
 import { runAllScrapers } from '../cron/scheduler';
 import { getRecommendedHackathons } from '../services/recommendationService';
 import { NormalizedHackathon } from '../types';
+import { isOpen } from '../utils/openEvents';
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ router.post('/recommend', async (req: Request, res: Response) => {
 
     // Fetch all hackathons to analyze
     const snapshot = await db.collection('hackathons').get();
-    let hackathons = snapshot.docs.map(doc => doc.data() as NormalizedHackathon);
+    let hackathons = snapshot.docs.map(doc => doc.data() as NormalizedHackathon).filter(h => isOpen(h));
 
     // Apply User Filters (Pre-AI)
     if (filters) {
@@ -87,7 +88,7 @@ router.get('/', async (req: Request, res: Response) => {
 
     const snapshot = await query.get();
     
-    const hackathons = snapshot.docs.map(doc => {
+    const hackathons = snapshot.docs.filter(doc => isOpen(doc.data())).map(doc => {
       const data = doc.data();
       return {
         id: doc.id,

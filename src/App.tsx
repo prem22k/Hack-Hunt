@@ -7,7 +7,6 @@ import { HelmetProvider } from "react-helmet-async";
 import Index from "./pages/Index";
 import Hackathons from "./pages/Hackathons";
 import HackathonDetails from "./pages/HackathonDetails";
-import Alerts from "./pages/Alerts";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 
@@ -25,7 +24,6 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/hackathons" element={<Hackathons />} />
             <Route path="/hackathon/:id" element={<HackathonDetails />} />
-            <Route path="/alerts" element={<Alerts />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
