@@ -32,7 +32,7 @@ const Hackathons = () => {
         setHackathons(data);
       } catch (error) {
         console.error('Error fetching hackathons:', error);
-        setError("Failed to connect to the server. Please ensure the backend is running on port 5000.");
+        setError("Could not load hackathons. The server may be waking up, so please try again in a minute.");
       } finally {
         setLoading(false);
       }

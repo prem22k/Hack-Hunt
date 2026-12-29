@@ -2,6 +2,7 @@ import express from 'express';
 import { db } from '../firebaseAdmin';
 import { parseUserIntent } from '../services/intentService';
 import { hasPrizeValue, matchesSearchTerm } from '../utils/searchMatch';
+import { isOpen } from '../utils/openEvents';
 
 const router = express.Router();
 
@@ -21,7 +22,7 @@ router.post('/smart', async (req, res) => {
         // Fetch all hackathons to filter in memory
         // This allows for the complex "OR" logic and fuzzy matching that Firestore lacks
         const snapshot = await hackathonsRef.get();
-        const allHackathons = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const allHackathons = snapshot.docs.filter(doc => isOpen(doc.data())).map(doc => ({ id: doc.id, ...doc.data() }));
 
         const filtered = allHackathons.filter((h: any) => {
             // 1. Location / Mode Logic

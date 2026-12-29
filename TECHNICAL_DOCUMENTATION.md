@@ -42,7 +42,7 @@ graph TD
 *   **Language**: TypeScript
 *   **Database**: Google Firestore (via `firebase-admin`)
 *   **Scraping Engine**: 
-    *   **Playwright**: For dynamic, JavaScript-heavy sites (MLH, Devfolio).
+    *   **Playwright**: For dynamic, JavaScript-heavy sites (MLH).
     *   **Axios/Cheerio**: For static HTML parsing and API consumption (MLH, Kaggle, Devpost's public JSON endpoint).
 *   **Scheduling**: `node-cron` for internal job scheduling.
 *   **Deployment**: Render (Docker Container).
@@ -59,7 +59,7 @@ Each source has a dedicated service module implementing a standardized `Normaliz
 | **MLH** | API/Static | Direct HTTP requests to MLH public endpoints. |
 | **Kaggle** | API | Consumes Kaggle's public API for competitions. |
 | **Devpost** | JSON API | Reads Devpost's public `devpost.com/api/hackathons` endpoint with Axios (pages 1–3, `status[]=upcoming&status[]=open`); no headless browser needed. |
-| **Devfolio** | Playwright | Headless browser automation to bypass client-side rendering. |
+| **Devfolio** | Axios | Reads the JSON API behind devfolio.co/hackathons, which gives exact dates. |
 
 ### 4.2 Data Normalization
 Raw data from disparate sources is mapped to a unified schema before storage:

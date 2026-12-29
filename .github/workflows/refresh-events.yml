@@ -1,0 +1,16 @@
+name: Refresh events
+
+# The free Render server sleeps, so its midnight scrape rarely runs.
+# Waking it starts a scrape (startScheduler in server/cron/scheduler.ts).
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error --output /dev/null --max-time 120 --retry 3 --retry-all-errors https://hackhunt-api.onrender.com/api/hackathons

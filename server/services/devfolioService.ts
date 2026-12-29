@@ -1,149 +1,73 @@
-import { chromium } from 'playwright';
+import axios from 'axios';
 import { NormalizedHackathon } from '../types';
 
-const DEVFOLIO_URL = 'https://devfolio.co/hackathons';
+// The endpoint behind devfolio.co/hackathons. It returns exact dates, so no headless browser is needed.
+const DEVFOLIO_API_URL = 'https://api.devfolio.co/api/search/hackathons';
+const LISTS = ['application_open', 'upcoming'];
+const PAGE_SIZE = 100;
+
+export interface DevfolioHackathon {
+  name?: string;
+  slug?: string;
+  tagline?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  is_online?: boolean;
+  location?: string | null;
+  city?: string | null;
+  country?: string | null;
+  cover_img?: string | null;
+  private?: boolean;
+  themes?: Array<{ name?: string }> | null;
+  prizes?: unknown[] | null;
+}
+
+export const normalizeDevfolio = (item: DevfolioHackathon): NormalizedHackathon | null => {
+  const title = item.name?.trim();
+  if (!title || !item.slug || !item.starts_at || !item.ends_at || item.private) return null;
+
+  const hackathon: NormalizedHackathon = {
+    title,
+    organizer: 'Devfolio',
+    description: item.tagline?.trim() || `${title} — hosted on Devfolio`,
+    startDate: new Date(item.starts_at),
+    endDate: new Date(item.ends_at),
+    mode: item.is_online ? 'online' : 'offline',
+    isPaid: false,
+    skills: (item.themes ?? []).map((theme) => theme.name).filter((name): name is string => !!name),
+    registrationUrl: `https://${item.slug}.devfolio.co/`,
+    source: 'devfolio',
+    location: item.is_online
+      ? 'Online'
+      : item.location?.trim() || [item.city, item.country].filter(Boolean).join(', ') || 'Venue on Devfolio'
+  };
+
+  if (item.prizes?.length) hackathon.prize = 'See details';
+  if (item.cover_img) hackathon.imageUrl = item.cover_img;
+
+  return hackathon;
+};
 
 export const scrapeDevfolio = async (): Promise<NormalizedHackathon[]> => {
-  console.log('Launching browser for Devfolio...');
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-  });
-  const page = await context.newPage();
+  const hackathons: NormalizedHackathon[] = [];
 
-  try {
-    console.log(`Navigating to ${DEVFOLIO_URL}...`);
-    await page.goto(DEVFOLIO_URL, { waitUntil: 'networkidle', timeout: 60000 });
-
-    // Wait for some content to load
+  for (const type of LISTS) {
     try {
-        await page.waitForSelector('div[role="button"], a[href*="devfolio.co"]', { timeout: 15000 });
-    } catch (e) {
-        console.log('Devfolio: Timeout waiting for specific selectors, proceeding with available DOM.');
-    }
-
-    const hackathons = await page.evaluate(() => {
-      const data: any[] = [];
-      // Strategy: Find all anchor tags that look like hackathon links
-      // Devfolio hackathon links usually look like "https://hackname.devfolio.co"
-      const links = Array.from(document.querySelectorAll('a'));
-      
-      const hackathonLinks = links.filter(a => 
-        a.href.includes('.devfolio.co') && 
-        !a.href.includes('devfolio.co/hackathons') && // Exclude self
-        !a.href.includes('devfolio.co/blog') // Exclude blog
+      const response = await axios.post(
+        DEVFOLIO_API_URL,
+        { type, from: 0, size: PAGE_SIZE },
+        { timeout: 15000 }
       );
-
-      // Deduplicate based on href
-      const uniqueLinks = new Set();
-      
-      hackathonLinks.forEach(link => {
-        if (uniqueLinks.has(link.href)) return;
-        
-        // Try to find the card container (usually a parent div)
-        // We'll traverse up a few levels to find a container that has text content
-        let container = link.parentElement;
-        let depth = 0;
-        while (container && depth < 5) {
-            // Heuristic: A card usually has some height and contains text
-            if (container.innerText.length > 20 && container.getBoundingClientRect().height > 100) {
-                break;
-            }
-            container = container.parentElement;
-            depth++;
-        }
-
-        if (container) {
-            uniqueLinks.add(link.href);
-            const text = container.innerText;
-            const lines = text.split('\n').filter(l => l.trim().length > 0);
-            
-            // Heuristic extraction
-            // Title is usually the largest text or first line
-            const title = lines[0] || 'Untitled Hackathon';
-            
-            // Date usually contains months
-            const dateLine = lines.find(l => 
-                /Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec/i.test(l) && 
-                /\d/.test(l)
-            ) || '';
-
-            // Location
-            const location = lines.find(l => /Online|Hybrid|In-person/i.test(l)) || 'Online';
-
-            data.push({
-                title,
-                url: link.href,
-                dateStr: dateLine,
-                location,
-                rawText: text
-            });
-        }
-      });
-
-      return data;
-    });
-
-    console.log(`Found ${hackathons.length} potential Devfolio hackathons.`);
-
-    return hackathons.map(h => {
-        const currentYear = new Date().getFullYear();
-        let startDate = new Date();
-        let endDate = new Date();
-
-        // Basic date parsing from the extracted line
-        if (h.dateStr) {
-            try {
-                // Remove "Apply by" etc
-                const cleanDate = h.dateStr.replace(/Apply by|Starts|Ends/gi, '').trim();
-                const parts = cleanDate.split('-').map((s: string) => s.trim());
-                if (parts.length >= 1) {
-                    const parsedStart = new Date(`${parts[0]} ${currentYear}`);
-                    if (!isNaN(parsedStart.getTime())) {
-                        startDate = parsedStart;
-                    }
-                    
-                    if (parts.length > 1) {
-                        const parsedEnd = new Date(`${parts[1]} ${currentYear}`);
-                        if (!isNaN(parsedEnd.getTime())) {
-                            endDate = parsedEnd;
-                        } else {
-                            endDate = startDate;
-                        }
-                    } else {
-                        endDate = startDate;
-                    }
-                }
-            } catch (e) {
-                // Keep defaults
-            }
-        }
-
-        let mode: 'online' | 'offline' | 'hybrid' = 'offline';
-        if (h.location.toLowerCase().includes('online')) mode = 'online';
-        else if (h.location.toLowerCase().includes('hybrid')) mode = 'hybrid';
-
-        return {
-            title: h.title,
-            organizer: 'Devfolio',
-            description: `Check out ${h.title} on Devfolio!`,
-            startDate,
-            endDate,
-            mode,
-            isPaid: false,
-            skills: [],
-            registrationUrl: h.url,
-            source: 'devfolio',
-            location: h.location,
-            prize: 'See details',
-            imageUrl: ''
-        };
-    });
-
-  } catch (error) {
-    console.error('Error scraping Devfolio:', error);
-    return [];
-  } finally {
-    await browser.close();
+      for (const hit of response.data?.hits?.hits ?? []) {
+        const hackathon = normalizeDevfolio(hit._source);
+        if (hackathon) hackathons.push(hackathon);
+      }
+    } catch (error) {
+      console.error(`Error fetching Devfolio ${type} hackathons:`, error);
+    }
   }
+
+  console.log(`Found ${hackathons.length} Devfolio hackathons.`);
+
+  return hackathons;
 };
